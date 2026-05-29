@@ -80,10 +80,13 @@
         .ccard .waste span{font-size:14px;font-family:'Press Start 2P','Microsoft YaHei',monospace}
         /* 小猫 */
         .baby-row{display:flex;gap:8px;justify-content:center;margin-bottom:8px;flex-wrap:wrap}
-        .baby-card{background:linear-gradient(180deg,#fce7f3,#fbcfe8);border:3px solid #1a1a1a;border-radius:10px;padding:8px 15px;display:flex;align-items:center;gap:8px;font-family:'Press Start 2P','Microsoft YaHei',monospace}
+        .baby-card{background:linear-gradient(180deg,#fce7f3,#fbcfe8);border:3px solid #1a1a1a;border-radius:10px;padding:8px 15px;display:flex;align-items:center;gap:8px;font-family:'Press Start 2P','Microsoft YaHei',monospace;cursor:pointer;transition:.2s}
+        .baby-card.sel{border-color:#4ade80;box-shadow:0 0 12px rgba(74,222,128,.4)}
+        .baby-card.sleeping{opacity:0.7}
         .baby-card svg{width:50px;height:50px}
         .baby-info{font-size:8px;color:#1a1a1a;font-family:'Press Start 2P','Microsoft YaHei',monospace}
         .baby-info .bname{font-size:9px;font-weight:bold;font-family:'Press Start 2P','Microsoft YaHei',monospace}
+        .baby-needs{display:flex;gap:4px;flex-wrap:wrap;justify-content:center;margin-top:4px}
         /* 气泡 */
         .bubble{position:fixed;top:50%;left:50%;transform:translate(-50%,-50%);background:#fff;color:#1a1a1a;padding:10px 15px;border-radius:12px;font-size:9px;max-width:250px;text-align:center;box-shadow:3px 3px 0 #1a1a1a;animation:pi .3s;z-index:50;pointer-events:none;font-family:'Press Start 2P','Microsoft YaHei',monospace}
         @keyframes pi{from{opacity:0;transform:translate(-50%,-50%) scale(.5)}to{opacity:1;transform:translate(-50%,-50%) scale(1)}}
@@ -246,7 +249,7 @@
             <div class="cats-row" id="catsRow"></div>
             <div class="baby-row" id="babyRow"></div>
             <div class="agrid" id="actionGrid">
-                <div class="abtn" data-act="feed"><svg class="ai" viewBox="0 0 50 50"><ellipse cx="25" cy="25" rx="20" ry="12" fill="#d4a574"/><polygon points="5,25 0,18 0,32" fill="#d4a574"/><circle cx="35" cy="22" r="3" fill="#333"/></svg><span class="al">喂食</span></div>
+                <div class="abtn" data-act="feed"><svg class="ai" viewBox="0 0 50 50"><ellipse cx="25" cy="25" rx="20" ry="12" fill="#d4a574"/><polygon points="5,25 0,18 0,32" fill="#d4a574"/><circle cx="35" cy="22" r="3" fill="#333"/></svg><span class="al" id="feedBtnText">喂食</span></div>
                 <div class="abtn" data-act="med"><svg class="ai" viewBox="0 0 50 50"><rect x="15" y="10" width="20" height="30" fill="#ef4444" rx="5"/><rect x="20" y="5" width="10" height="10" fill="#fff"/><circle cx="25" cy="25" r="5" fill="#fff"/></svg><span class="al">喂药</span></div>
                 <div class="abtn" data-act="pet"><svg class="ai" viewBox="0 0 50 50"><path d="M20 35Q15 30 20 25Q25 20 30 25" stroke="#fdba74" stroke-width="4" fill="none"/><path d="M30 25Q35 20 40 25" stroke="#fdba74" stroke-width="4" fill="none"/><path d="M25 30Q20 35 25 40L35 40Q40 35 35 30" fill="#fdba74"/><path d="M35 10Q38 5 42 10Q45 15 35 20Q25 15 28 10Q32 5 35 10" fill="#f472b6"/></svg><span class="al">摸摸</span></div>
                 <div class="abtn" data-act="comb"><svg class="ai" viewBox="0 0 50 50"><rect x="10" y="10" width="30" height="8" fill="#8b4513" rx="2"/><rect x="12" y="18" width="4" height="15" fill="#a0522d"/><rect x="19" y="18" width="4" height="15" fill="#a0522d"/><rect x="26" y="18" width="4" height="15" fill="#a0522d"/><rect x="33" y="18" width="4" height="15" fill="#a0522d"/></svg><span class="al">梳毛</span></div>
@@ -288,7 +291,7 @@
 <!-- 喂食弹窗 -->
 <div class="modal" id="mFeed">
     <div class="mcontent">
-        <h3 class="mtitle">选择食物</h3>
+        <h3 class="mtitle" id="feedModalTitle">选择食物</h3>
         <div class="fmsg" id="fmsg">选择一种食物给猫咪吧~</div>
         <div class="food-grid" id="foodGrid"></div>
         <button class="pbtn" id="btnFeedClose" style="width:100%">取消</button>
@@ -479,11 +482,17 @@ let G = {
 };
 
 // 获取当前选中猫的聊天记录
-function getChatHistory() {
+function getChatHistory(key) {
     if (!G.chatHistories) {
         G.chatHistories = {};
     }
-    const key = G.selIdx.toString();
+    if (!key) {
+        if (G._selectedBabyIdx !== undefined && G._selectedBabyIdx !== null) {
+            key = 'baby_' + G._selectedBabyIdx;
+        } else {
+            key = G.selIdx.toString();
+        }
+    }
     if (!G.chatHistories[key]) {
         G.chatHistories[key] = [];
     }
@@ -491,8 +500,15 @@ function getChatHistory() {
 }
 
 // 保存当前选中猫的聊天记录
-function setChatHistory(history) {
-    G.chatHistories[G.selIdx.toString()] = history;
+function setChatHistory(history, key) {
+    if (!key) {
+        if (G._selectedBabyIdx !== undefined && G._selectedBabyIdx !== null) {
+            key = 'baby_' + G._selectedBabyIdx;
+        } else {
+            key = G.selIdx.toString();
+        }
+    }
+    G.chatHistories[key] = history;
 }
 
 // ========== SVG生成 ==========
@@ -618,7 +634,21 @@ function initBreedGrid() {
 function initFoodGrid() {
     const grid = document.getElementById('foodGrid');
     grid.innerHTML = '';
-    FOODS.forEach(f => {
+    
+    // 检查是否选中了小猫
+    let foodsToShow = FOODS;
+    if (G._selectedBabyIdx !== undefined && G._selectedBabyIdx !== null) {
+        const baby = G.babies[G._selectedBabyIdx];
+        const hrsOld = (Date.now() - baby.birthTime) / 3600000;
+        const isInfant = hrsOld < 24;
+        
+        if (isInfant) {
+            // 1岁前只显示奶
+            foodsToShow = [{id:'milk', name:'猫奶', msg:'咕噜咕噜~好好喝喵~', svg:'<ellipse cx="30" cy="30" rx="20" ry="12" fill="#f5f5dc"/><polygon points="10,30 5,23 5,37" fill="#f5f5dc"/><circle cx="38" cy="27" r="3" fill="#333"/>'}];
+        }
+    }
+    
+    foodsToShow.forEach(f => {
         const div = document.createElement('div');
         div.className = 'fitem';
         div.innerHTML = `<svg viewBox="0 0 60 60">${f.svg}</svg><span>${f.name}</span>`;
@@ -626,6 +656,24 @@ function initFoodGrid() {
         div.onclick = () => { doFeed(f); document.getElementById('mFeed').classList.remove('on'); };
         grid.appendChild(div);
     });
+}
+
+// 打开喂食弹窗
+function openFeed() {
+    // 检查是否选中了小猫
+    if (G._selectedBabyIdx !== undefined && G._selectedBabyIdx !== null) {
+        const baby = G.babies[G._selectedBabyIdx];
+        const hrsOld = (Date.now() - baby.birthTime) / 3600000;
+        const isInfant = hrsOld < 24;
+        
+        document.getElementById('feedModalTitle').textContent = isInfant ? '给小猫咪喂奶' : '给小猫咪喂食';
+        document.getElementById('feedBtnText').textContent = isInfant ? '喂奶' : '喂食';
+    } else {
+        document.getElementById('feedModalTitle').textContent = '选择食物';
+        document.getElementById('feedBtnText').textContent = '喂食';
+    }
+    initFoodGrid();
+    document.getElementById('mFeed').classList.add('on');
 }
 
 // ========== 品种选择流程 ==========
@@ -729,7 +777,13 @@ function renderCats() {
             <div class="ccard-needs">${needsHTML}</div>
             <div class="waste">${wasteHTML}</div>
         `;
-        card.onclick = (e) => { if(e.target.classList.contains('gender-tag')) return; G.selIdx = i; save(); renderGame(); };
+        card.onclick = (e) => { 
+            if(e.target.classList.contains('gender-tag')) return; 
+            G.selIdx = i; 
+            G._selectedBabyIdx = null; // 取消小猫选中
+            save(); 
+            renderGame(); 
+        };
         row.appendChild(card);
     });
 }
@@ -741,16 +795,35 @@ function renderBaby() {
     
     G.babies.forEach((b, i) => {
         const gTag = b.gender === 'male' ? '♂' : '♀';
+        // 计算年龄（小时）
+        const hrsOld = (Date.now() - b.birthTime) / 3600000;
+        const ageText = hrsOld < 24 ? `${Math.floor(hrsOld)}小时` : `${b.age || 0}岁`;
+        
         const card = document.createElement('div');
-        card.className = 'baby-card';
+        card.className = 'baby-card' + (G._selectedBabyIdx === i ? ' sel' : '');
+        if (b.isSleeping) card.classList.add('sleeping');
+        
+        // 显示需求标签
+        let needsHTML = '';
+        if (b.isSick) needsHTML += '<span class="badge badge-s">生病</span>';
+        if (b.hunger < 40) needsHTML += '<span class="badge badge-h">饿了</span>';
+        if (b.poopCount > 0) needsHTML += '<span>💩</span>';
+        if (b.peeCount > 0) needsHTML += '<span>💧</span>';
+        if (b.isSleeping) needsHTML += '<span class="zzz">Zzz</span>';
+        
         card.innerHTML = `
-            ${catSVG(b.breed, 0, false, true)}
+            ${catSVG(b.breed, 0, b.isSleeping, true)}
             <div class="baby-info">
                 <div class="bname">${b.name} ${gTag}</div>
-                <div style="font-size:7px;color:#666">${BREEDS[b.breed].name}</div>
-                <button class="rename-b" onclick="renameBaby(${i})" style="margin-top:4px">改名</button>
+                <div style="font-size:7px;color:#666">${BREEDS[b.breed].name} | ${ageText}</div>
+                <div class="baby-needs">${needsHTML}</div>
+                <button class="rename-b" onclick="event.stopPropagation();renameBaby(${i})" style="margin-top:4px">改名</button>
             </div>
         `;
+        card.onclick = () => {
+            G._selectedBabyIdx = i;
+            renderGame();
+        };
         row.appendChild(card);
     });
 }
@@ -764,6 +837,23 @@ function renameBaby(idx) {
 
 function updateSelInfo() {
     const el = document.getElementById('selInfo');
+    
+    // 检查是否选中了小猫
+    if (G._selectedBabyIdx !== undefined && G._selectedBabyIdx !== null) {
+        const b = G.babies[G._selectedBabyIdx];
+        if (!b || b.isDead) { 
+            G._selectedBabyIdx = null;
+            el.innerHTML = '--'; 
+            return; 
+        }
+        const hrsOld = (Date.now() - b.birthTime) / 3600000;
+        const ageText = hrsOld < 24 ? `${Math.floor(hrsOld)}小时` : `${b.age || 0}岁`;
+        const gTag = b.gender === 'male' ? '<span class="gender-tag gender-m">♂</span>' : '<span class="gender-tag gender-f">♀</span>';
+        el.innerHTML = `<span>${b.name} ${gTag} ${ageText}</span><button class="rename-b" onclick="renameBaby(${G._selectedBabyIdx})">改名</button>`;
+        return;
+    }
+    
+    // 大猫逻辑
     if (G.cats.length === 0) { el.innerHTML = '--'; return; }
     const c = G.cats[G.selIdx];
     if (!c || c.isDead) { el.innerHTML = '--'; return; }
@@ -772,7 +862,12 @@ function updateSelInfo() {
 }
 
 function updateBars() {
-    const c = G.cats[G.selIdx];
+    let c;
+    if (G._selectedBabyIdx !== undefined && G._selectedBabyIdx !== null) {
+        c = G.babies[G._selectedBabyIdx];
+    } else {
+        c = G.cats[G.selIdx];
+    }
     if (!c) return;
     document.getElementById('barH').style.width = c.hunger + '%';
     document.getElementById('barHp').style.width = c.happiness + '%';
@@ -809,6 +904,30 @@ function getSel() { return G.cats[G.selIdx]; }
 
 // 喂食
 function doFeed(food) {
+    // 检查是否选中了小猫
+    if (G._selectedBabyIdx !== undefined && G._selectedBabyIdx !== null) {
+        // 给小猫喂奶/喂食
+        const baby = G.babies[G._selectedBabyIdx];
+        if (!baby || baby.isDead) return;
+        
+        // 计算小猫年龄（小时）
+        const hrsOld = (Date.now() - baby.birthTime) / 3600000;
+        const isInfant = hrsOld < 24; // 1岁前（24小时）算婴儿
+        
+        if (isInfant && food.id !== 'milk') {
+            bubble('小猫咪还太小，只能喝奶喵~');
+            return;
+        }
+        
+        baby.hunger = Math.min(100, baby.hunger + 20);
+        baby.happiness = Math.min(100, baby.happiness + 10);
+        baby.lastFed = Date.now();
+        bubble(food.msg);
+        save(); renderGame();
+        return;
+    }
+    
+    // 给大猫喂食
     const c = getSel(); if (!c || c.isDead) return;
     c.hunger = Math.min(100, c.hunger + 20);
     c.happiness = Math.min(100, c.happiness + 10);
@@ -823,6 +942,19 @@ function doFeed(food) {
 
 // 喂药
 function doMed() {
+    // 检查是否选中了小猫
+    if (G._selectedBabyIdx !== undefined && G._selectedBabyIdx !== null) {
+        const baby = G.babies[G._selectedBabyIdx];
+        if (!baby || baby.isDead) return;
+        if (baby.isSick) {
+            baby.isSick = false; baby.happiness = Math.min(100, baby.happiness + 15);
+            bubble('谢谢主人！小猫咪感觉好多了喵~');
+        } else { bubble('小猫咪很健康喵~不需要吃药~'); }
+        save(); renderGame();
+        return;
+    }
+    
+    // 大猫逻辑
     const c = getSel(); if (!c || c.isDead) return;
     if (c.isSick) {
         c.isSick = false; c.happiness = Math.min(100, c.happiness + 15);
@@ -835,6 +967,18 @@ function doMed() {
 
 // 摸摸
 function doPet() {
+    // 检查是否选中了小猫
+    if (G._selectedBabyIdx !== undefined && G._selectedBabyIdx !== null) {
+        const baby = G.babies[G._selectedBabyIdx];
+        if (!baby || baby.isDead) return;
+        if (baby.isSleeping) { notify('小猫咪在睡觉呢~'); return; }
+        baby.happiness = Math.min(100, baby.happiness + 15);
+        bubble('小猫咪好舒服喵~');
+        save(); renderGame();
+        return;
+    }
+    
+    // 大猫逻辑
     const c = getSel(); if (!c || c.isDead) return;
     if (c.isSleeping) { notify('猫咪在睡觉呢~'); return; }
     c.happiness = Math.min(100, c.happiness + 15);
@@ -848,6 +992,19 @@ function doPet() {
 
 // 梳毛
 function doComb() {
+    // 检查是否选中了小猫
+    if (G._selectedBabyIdx !== undefined && G._selectedBabyIdx !== null) {
+        const baby = G.babies[G._selectedBabyIdx];
+        if (!baby || baby.isDead) return;
+        if (baby.isSleeping) { notify('小猫咪在睡觉呢~'); return; }
+        baby.cleanliness = Math.min(100, baby.cleanliness + 20);
+        baby.happiness = Math.min(100, baby.happiness + 5);
+        bubble('小猫咪的毛发变得好顺滑喵~');
+        save(); renderGame();
+        return;
+    }
+    
+    // 大猫逻辑
     const c = getSel(); if (!c || c.isDead) return;
     if (c.isSleeping) { notify('猫咪在睡觉呢~'); return; }
     c.cleanliness = Math.min(100, c.cleanliness + 20);
@@ -858,6 +1015,17 @@ function doComb() {
 
 // 铲屎
 function doPoop() {
+    // 检查是否选中了小猫
+    if (G._selectedBabyIdx !== undefined && G._selectedBabyIdx !== null) {
+        const baby = G.babies[G._selectedBabyIdx];
+        if (!baby || baby.isDead) return;
+        if (baby.poopCount > 0) { baby.poopCount = 0; baby.cleanliness = Math.min(100, baby.cleanliness + 15); bubble('谢谢你帮小猫咪铲屎喵~'); }
+        else bubble('小猫咪还没有便便哦喵~');
+        save(); renderGame();
+        return;
+    }
+    
+    // 大猫逻辑
     const c = getSel(); if (!c || c.isDead) return;
     if (c.poopCount > 0) { c.poopCount = 0; c.cleanliness = Math.min(100, c.cleanliness + 15); bubble('谢谢你帮我铲屎喵~'); }
     else bubble('现在还没有便便哦喵~');
@@ -866,6 +1034,17 @@ function doPoop() {
 
 // 清理
 function doPee() {
+    // 检查是否选中了小猫
+    if (G._selectedBabyIdx !== undefined && G._selectedBabyIdx !== null) {
+        const baby = G.babies[G._selectedBabyIdx];
+        if (!baby || baby.isDead) return;
+        if (baby.peeCount > 0) { baby.peeCount = 0; baby.cleanliness = Math.min(100, baby.cleanliness + 15); bubble('小猫咪的地面变干净了喵~'); }
+        else bubble('小猫咪还没有嘘嘘哦喵~');
+        save(); renderGame();
+        return;
+    }
+    
+    // 大猫逻辑
     const c = getSel(); if (!c || c.isDead) return;
     if (c.peeCount > 0) { c.peeCount = 0; c.cleanliness = Math.min(100, c.cleanliness + 15); bubble('地面变干净了喵~'); }
     else bubble('现在还没有嘘嘘哦喵~');
@@ -874,6 +1053,22 @@ function doPee() {
 
 // 吵醒
 function doWake() {
+    // 检查是否选中了小猫
+    if (G._selectedBabyIdx !== undefined && G._selectedBabyIdx !== null) {
+        const baby = G.babies[G._selectedBabyIdx];
+        if (!baby || baby.isDead) return;
+        if (!baby.isSleeping) {
+            bubble('小猫咪还清醒着呢喵~');
+            return;
+        }
+        baby.isSleeping = false;
+        baby.happiness = Math.max(0, baby.happiness - 20);
+        bubble('哼！人家睡得好好的...生气气！');
+        save(); renderGame();
+        return;
+    }
+    
+    // 大猫逻辑
     const c = getSel(); if (!c || c.isDead) return;
     if (!c.isSleeping) {
         bubble('主子还清醒着呢喵~');
@@ -890,7 +1085,7 @@ document.getElementById('actionGrid').addEventListener('click', e => {
     const btn = e.target.closest('.abtn');
     if (!btn) return;
     const act = btn.dataset.act;
-    if (act === 'feed') document.getElementById('mFeed').classList.add('on');
+    if (act === 'feed') openFeed();
     else if (act === 'med') doMed();
     else if (act === 'pet') doPet();
     else if (act === 'comb') doComb();
@@ -990,7 +1185,21 @@ document.getElementById('btnMarryOk').onclick = () => {
     
     const c1 = living[0], c2 = living[1];
     const canBaby = c1.gender !== c2.gender;
-    bubble(`${c1.name}和${c2.name}结婚啦！幸福喵~${canBaby ? '以后每天都会有小宝宝出生哦~' : ''}`);
+    
+    if (canBaby) {
+        bubble(`${c1.name}和${c2.name}结婚啦！幸福喵~`);
+        // 当即生小猫
+        setTimeout(() => {
+            const parentBreed = Math.random() < 0.5 ? c1.breed : c2.breed;
+            const babyGender = Math.random() < 0.5 ? 'male' : 'female';
+            const babyNames = ['小团子','小棉花','小豆丁','小奶糕','小麻薯','小布丁','小年糕','小汤圆','小花卷','小窝窝','小饼干','小果冻','小奶茶','小芒果','小草莓','小樱桃','小蜜桃','小柠檬','小薄荷','小布蕾'];
+            const babyName = babyNames[Math.floor(Math.random() * babyNames.length)];
+            G._pendingBaby = {breed: parentBreed, name: babyName, gender: babyGender, age: 0, birthTime: Date.now()};
+            offerBaby();
+        }, 1000);
+    } else {
+        bubble(`${c1.name}和${c2.name}结婚啦！幸福喵~`);
+    }
     
     save(); renderGame();
 };
@@ -1013,7 +1222,26 @@ function offerBaby() {
 
 document.getElementById('btnKeepBaby').onclick = () => {
     if (G._pendingBaby) {
-        G.babies.push(G._pendingBaby);
+        const now = Date.now();
+        const today = new Date().toDateString();
+        // 小猫1岁前需要喂奶，1岁后正常喂食
+        const baby = {
+            ...G._pendingBaby,
+            hunger: 80,
+            happiness: 70,
+            cleanliness: 90,
+            poopCount: 0,
+            peeCount: 0,
+            lastFed: now,
+            lastMealTime: now,
+            isSick: false,
+            isSleeping: false,
+            isDead: false,
+            deathReason: '',
+            birthDate: today,
+            lastAgeUpdate: today
+        };
+        G.babies.push(baby);
         delete G._pendingBaby;
     }
     document.getElementById('mBaby').classList.remove('on');
@@ -1111,22 +1339,31 @@ document.getElementById('btnConfirmYes').onclick = () => { document.getElementBy
 
 // ========== 聊天系统 ==========
 function openChat() {
-    const c = getSel();
+    let c, name, key;
+    if (G._selectedBabyIdx !== undefined && G._selectedBabyIdx !== null) {
+        c = G.babies[G._selectedBabyIdx];
+        name = c.name;
+        key = 'baby_' + G._selectedBabyIdx;
+    } else {
+        c = getSel();
+        name = c.name;
+        key = G.selIdx.toString();
+    }
     if (!c) {
         notify('请先选择一只猫咪喵~');
         return;
     }
-    document.getElementById('chatCatName').textContent = c.name;
-    loadChatMessages();
+    document.getElementById('chatCatName').textContent = name;
+    loadChatMessages(key);
     show('sChat');
 }
 
 // 加载当前猫的聊天记录到界面
-function loadChatMessages() {
+function loadChatMessages(key) {
     const box = document.getElementById('chatMsgs');
     if (!box) return;
     box.innerHTML = '';
-    const history = getChatHistory();
+    const history = getChatHistory(key);
     if (history && history.length > 0) {
         history.forEach(m => {
             const d = document.createElement('div');
@@ -1307,23 +1544,48 @@ function startLoop() {
                     checkBreeding();
                 }
             }
-            // 喂食检查
+            // 喂食检查 - 3小时没喂减20%，见底死亡
             const hrsSinceFed = (Date.now() - c.lastFed) / 3600000;
-            if (hrsSinceFed >= 24) { handleDeath(G.cats.indexOf(c), 'starve'); return; }
-            const hrsSinceMeal = (Date.now() - c.lastMealTime) / 3600000;
-            if (hrsSinceMeal >= 8 && !c.isSick) {
-                c.missedMeals++;
-                c.lastMealTime = Date.now();
-                if (c.missedMeals >= 1) { c.isSick = true; bubble(`${c.name}生病了！快给它喂药喵~`); }
+            if (hrsSinceFed >= 3 && c.hunger > 0) {
+                c.hunger = Math.max(0, c.hunger - 20);
+                c.lastFed = Date.now();
                 changed = true;
+                if (c.hunger <= 0) {
+                    handleDeath(G.cats.indexOf(c), 'starve');
+                    return;
+                }
             }
             // 状态衰减
             if (!c.isSleeping) {
-                if (c.hunger > 0) c.hunger = Math.max(0, c.hunger - 0.15);
                 if (c.happiness > 0) c.happiness = Math.max(0, c.happiness - 0.1);
                 if (c.cleanliness > 0) c.cleanliness = Math.max(0, c.cleanliness - 0.08);
             }
         });
+        
+        // 小猫状态衰减
+        G.babies.forEach(b => {
+            if (b.isDead) return;
+            
+            // 喂食检查 - 3小时减20%
+            const hrsSinceFed = (Date.now() - b.lastFed) / 3600000;
+            if (hrsSinceFed >= 3 && b.hunger > 0) {
+                b.hunger = Math.max(0, b.hunger - 20);
+                b.lastFed = Date.now();
+                changed = true;
+                if (b.hunger <= 0) {
+                    b.isDead = true;
+                    b.deathReason = 'starve';
+                    bubble(`${b.name}因为太久没有吃东西，离开了...`);
+                }
+            }
+            
+            // 状态衰减
+            if (!b.isSleeping) {
+                if (b.happiness > 0) b.happiness = Math.max(0, b.happiness - 0.1);
+                if (b.cleanliness > 0) b.cleanliness = Math.max(0, b.cleanliness - 0.08);
+            }
+        });
+        
         if (changed) save();
         renderGame();
     }, 1000);
@@ -1360,6 +1622,45 @@ function startLoop() {
 }
 
 // ========== 初始化 ==========
+// 欢迎语录
+const WELCOME_QUOTES = [
+    "求摸摸~",
+    "求抱抱~",
+    "主人我好想好想你~",
+    "喵家已经五分钟没吃饭啦快饿死啦~",
+    "主人你今天过得怎么样呀~",
+    "喵~你终于来啦！",
+    "主人主人，抱抱我嘛~",
+    "好想你呀喵~",
+    "主人来陪我玩嘛~",
+    "喵~肚子饿饿~",
+    "主人摸摸头~",
+    "好想被主人抱抱喵~",
+    "主人不在的时候好无聊喵~",
+    "喵~终于等到你啦！",
+    "主人今天开心吗喵~"
+];
+
+// 显示欢迎弹窗
+function showWelcome() {
+    const living = G.cats.filter(c => !c.isDead);
+    if (living.length === 0 && G.babies.length === 0) return;
+    
+    // 随机选择2-3条语录
+    const count = Math.floor(Math.random() * 2) + 2;
+    const quotes = [];
+    for (let i = 0; i < count; i++) {
+        quotes.push(WELCOME_QUOTES[Math.floor(Math.random() * WELCOME_QUOTES.length)]);
+    }
+    
+    // 依次显示
+    let delay = 500;
+    quotes.forEach((q, i) => {
+        setTimeout(() => bubble(q), delay);
+        delay += 2000;
+    });
+}
+
 function init() {
     initBreedGrid();
     initFoodGrid();
@@ -1380,6 +1681,8 @@ function init() {
             if (G.selIdx < 0) G.selIdx = 0;
         }
         enterGame();
+        // 显示欢迎弹窗
+        setTimeout(showWelcome, 3500);
     } else if (G.cats.some(c => c.isDead)) {
         // 有死亡的猫
         const deadIdx = G.cats.findIndex(c => c.isDead);
@@ -1391,6 +1694,14 @@ function init() {
 }
 
 init();
+
+// 监听页面可见性变化（从后台切换到前台）
+document.addEventListener('visibilitychange', () => {
+    if (!document.hidden) {
+        // 页面变为可见，显示欢迎弹窗
+        setTimeout(showWelcome, 500);
+    }
+});
 </script>
 </body>
 </html>
